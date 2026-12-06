@@ -1,0 +1,116 @@
+# ==============================================================================
+# Environment variables & secrets (MOST IMPORTANT)
+# ==============================================================================
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.crt
+secrets/
+.streamlit/secrets.toml
+
+# ==============================================================================
+# Python & uv / Virtual Environments
+# ==============================================================================
+.venv/
+venv/
+env/
+ENV/
+.Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+.eggs/
+build/
+dist/
+develop-eggs/
+downloads/
+eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+.installed.cfg
+pip-log.txt
+pip-delete-this-directory.txt
+.uv-cache/
+
+# ==============================================================================
+# Testing, Linting, Type Checking & Coverage
+# ==============================================================================
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+.tox/
+.nox/
+
+# ==============================================================================
+# Vector Databases, Local Storage, Models & RAG / Eval Artifacts
+# ==============================================================================
+qdrant_storage/
+qdrant_data/
+chroma_db/
+chromadb/
+faiss_index/
+vector_store/
+storage/
+models/
+checkpoints/
+.cache/
+huggingface/
+.deepeval/
+deepeval_cache/
+.ragas/
+*.sqlite
+*.sqlite3
+*.db
+dump.rdb
+postgres_data/
+redis_data/
+
+# ==============================================================================
+# Logs & Observability
+# ==============================================================================
+logs/
+*.log
+*.log.*
+.logfire/
+.logfire-instrumentation.json
+.logfire-instrumentation.md
+
+# ==============================================================================
+# Jupyter Notebooks
+# ==============================================================================
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# ==============================================================================
+# Project Data (uncomment DATA/ if you do not want the ~100 MB dataset in Git)
+# ==============================================================================
+DATA copy/
+# DATA/
+
+# ==============================================================================
+# IDEs, Editors & OS Junk
+# ==============================================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

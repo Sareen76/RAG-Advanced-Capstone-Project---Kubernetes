@@ -7,7 +7,9 @@ authors = [
     { name = "Sareen76", email = "138465039+Sareen76@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "logfire[requests]>=6.2.0",
+]
 
 [project.scripts]
 rag-advance-capstone-project = "rag_advance_capstone_project:main"
