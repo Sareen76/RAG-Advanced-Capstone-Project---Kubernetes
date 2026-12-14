@@ -6,26 +6,56 @@ from app.config import settings
 
 BATCH_SIZE = 64
 _EMBEDDING_DIM = 1024
-_JINA_EMBEDDING_URL = "https://api.jina.ai/v1/embeddings"                                                                                                 
+_JINA_EMBEDDING_URL = "https://api.jina.ai/v1/embeddings"
 _JINA_MODEL = "jina-embeddings-v3"
 _FALLBACK_MODEL = "mixedbread-ai/mxbai-embed-large-v1"
 
-
-_active_model= None
-_model_type: str | None = None
+_active_model = None
+_model_type: str | None = None  # "jina" or "fallback"
 
 
 # ── Model initialisation ───────────────────────────────────────────────────────
 
-def _probe_gemini():
-    """Health Call for Gemini Embedding Model"""
-    return
-    
+
 def _load_fallback():
+    """Load the local mxbai fallback model."""
     from sentence_transformers import SentenceTransformer
 
     logfire.info(f"Loading fallback embedding model ({_FALLBACK_MODEL}, {_EMBEDDING_DIM}-dim).")
-    return SentenceTransformer(_FALLBACK_MODEL) 
+    return SentenceTransformer(_FALLBACK_MODEL)
+
+
+def _probe_jina_api() -> bool:
+    """Verify the Jina Embeddings API is reachable with the configured key."""
+    if not settings.JINA_API_KEY:
+        logfire.info("JINA_API_KEY not set — will use local fallback embeddings.")
+        return False
+
+    try:
+        response = requests.post(
+            _JINA_EMBEDDING_URL,
+            headers={
+                "Authorization": f"Bearer {settings.JINA_API_KEY}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": _JINA_MODEL,
+                "task": "retrieval.query",
+                "normalized": True,
+                "input": ["probe"],
+            },
+            timeout=30,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if not payload.get("data"):
+            raise RuntimeError("Jina API returned empty data")
+        logfire.info("Jina Embeddings API ready (jina-embeddings-v3, 1024-dim).")
+        return True
+    except Exception as e:
+        logfire.warning(f"Jina Embeddings API probe failed: {e}. Will use local fallback embeddings.")
+        return False
+
 
 def _init():
     """Initialise embedding provider once per process. Called lazily on first use."""
@@ -33,9 +63,9 @@ def _init():
     if _active_model is not None or _model_type is not None:
         return
 
-    if _probe_gemini():
+    if _probe_jina_api():
         _active_model = None  # Jina API is stateless; no local model to keep
-        _model_type = "gemini"
+        _model_type = "jina"
     else:
         _active_model = _load_fallback()
         _model_type = "fallback"
@@ -83,6 +113,7 @@ def _embed_jina_batch(texts: list[str], task: str) -> list[list[float]]:
     results_sorted = sorted(results, key=lambda x: x.get("index", 0))
     return [item["embedding"] for item in results_sorted]
 
+
 def _embed_jina(texts: list[str], task: str) -> list[list[float]]:
     """Embed texts via the Jina API in batches with retry."""
     all_embeddings: list[list[float]] = []
@@ -111,6 +142,7 @@ def _embed_fallback(texts: list[str]) -> list[list[float]]:
         with logfire.span("Embed batch via fallback model", start=i, size=len(batch)):
             all_embeddings.extend(_embed_fallback_batch(batch))
     return all_embeddings
+
 
 # ── Unified embedding with runtime fallback ────────────────────────────────────
 
