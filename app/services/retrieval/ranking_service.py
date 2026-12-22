@@ -40,6 +40,9 @@ class _JinaReranker:
         reranked_docs = []
         for res in results[:top_n]:
             doc_text = res.get("document")
+            # Before: nested documents could reach the prompt as dictionaries. Extract plain text first.
+            if isinstance(doc_text, dict):
+                doc_text = doc_text.get("text")
             if doc_text is None:
                 # Fallback to original index if document text is missing
                 index = res.get("index")

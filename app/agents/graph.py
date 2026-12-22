@@ -19,6 +19,10 @@ def create_checkpointer() -> BaseCheckpointSaver:
     LangGraph's migrations include CREATE INDEX CONCURRENTLY, which Neon
     rejects when run inside a transaction (the default ConnectionPool mode).
     """
+    # Before: a missing attribute triggered the database error handler.
+    # Now: deliberately choose temporary checkpoints if Postgres is not configured.
+    if not settings.postgres_uri:
+        return MemorySaver()
     try:
         from langgraph.checkpoint.postgres import PostgresSaver
         from psycopg_pool import ConnectionPool
@@ -90,6 +94,7 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None) -> StateGraph:
     workflow.set_entry_point("planner")
 
     # Conditional Edge: Planner -> Router -> (Retriever OR Responder)
+    # Only one outgoing branch runs. A conversation skips retrieval and goes to the responder.
     workflow.add_conditional_edges("planner", route_planner, {"retriever": "retriever", "responder": "responder"})
 
     workflow.add_edge("retriever", "responder")

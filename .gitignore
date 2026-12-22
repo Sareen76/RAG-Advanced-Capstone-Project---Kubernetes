@@ -114,3 +114,5 @@ DATA copy/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+api.env

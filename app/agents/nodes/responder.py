@@ -3,14 +3,12 @@ from tenacity import before_sleep_log, retry, stop_after_attempt, wait_exponenti
 
 from app.agents.state import AgentState
 
-from app.gateway.client import MODEL_NAME, extract_cache_status, portkey_client
+from app.gateway.client import MODEL_NAME, openai_client
 
 
 def generate_node(state: AgentState):
     """
     Synthesizes a response using both Documentation Context AND Conversation History.
-    Uses the native Portkey client (not LangChain) so we can read the
-    x-portkey-cache-status response header and surface Cache: Hit in the UI.
     """
     
     query = state["current_query"]
@@ -43,7 +41,7 @@ def generate_node(state: AgentState):
             if len(full_context) + len(doc) < max_context_chars:
                 full_context += doc + "\n\n"
             else:
-                logfire.warning("Context truncated to fit Groq TPM limits.")
+                logfire.warning("Context truncated to fit the context budget.")
                 break
 
         prompt = f"""
@@ -63,23 +61,13 @@ def generate_node(state: AgentState):
     with logfire.span("✍️ LLM Synthesis"):
         try:
             response = _generate_response(prompt)
+            # Before: extract_cache_status(response) always returned MISS after removing Portkey.
+            # Use the direct OpenAI response without reporting fictional gateway cache events.
             content = response.choices[0].message.content
-            cache_status = extract_cache_status(response)
-            is_cache_hit = cache_status == "HIT"
-
-            if is_cache_hit:
-                logfire.info("⚡ Gateway Cache Hit — response served from Portkey cache.")
-                plan_update = state["plan"] + ["Cache: Hit ⚡"]
-                status = "Cache hit — instant response."
-            else:
-                logfire.info("✅ Response synthesised via LLM.")
-                plan_update = state["plan"]
-                status = "Response generated."
-
             return {
                 "final_answer": content,
-                "status": status,
-                "plan": plan_update,
+                "status": "Response generated.",
+                "plan": state["plan"],
                 "messages": [{"role": "assistant", "content": content}],
             }
 
@@ -96,7 +84,7 @@ def generate_node(state: AgentState):
 )
 def _generate_response(prompt: str):
     """Call the LLM gateway with retry logic for transient failures."""
-    return portkey_client.chat.completions.create(
+    return openai_client.chat.completions.create(
         model=MODEL_NAME,
         messages=[{"role": "user", "content": prompt}],
     )

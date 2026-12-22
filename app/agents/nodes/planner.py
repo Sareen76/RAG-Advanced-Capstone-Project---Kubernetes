@@ -3,7 +3,7 @@ import logfire
 from app.agents.state import AgentState
 from app.gateway.client import get_langchain_llm
 
-# Portkey-backed LLM: fallback + cache + retry — same .invoke() interface as ChatOpenAI
+# Direct OpenAI planner
 llm = get_langchain_llm(feature="planner")
 
 

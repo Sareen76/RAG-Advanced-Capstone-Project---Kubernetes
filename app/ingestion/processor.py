@@ -20,7 +20,8 @@ from app.ingestion.loaders.text import parse_text
 from app.services.retrieval.embedding import embed_texts, get_embedding_dim
 
 
-logfire.configure(service_name="enterprise-ingestion-service")
+# Match the API policy: only export ingestion traces when a token is present.
+logfire.configure(send_to_logfire=bool(settings.LOGFIRE_TOKEN), service_name="enterprise-ingestion-service")
 logfire.instrument_requests()
 
 # Local folder where parsed + chunked JSON metadata is saved (replaces GCS processed bucket)
@@ -78,6 +79,7 @@ def process_file(file_path: str, filename: str, source_type: str):
                 "source_type": source_type,
                 "chunks": chunks,
             }
+            # The resume count comes from these files. Saving occurs before embedding or indexing.
             local_path = save_processed_locally(processed_data, source_type, filename)
             logfire.info(f"Saved processed data → {local_path}")
 
